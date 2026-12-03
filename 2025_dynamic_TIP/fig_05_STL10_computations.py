@@ -34,7 +34,7 @@ import spyrit.misc.metrics as score
 paths_params = json.load(open("spyrit-examples/2025_dynamic_TIP/paths.json"))
 
 save_fig = paths_params.get("save_fig")
-results_root = Path(paths_params.get("results_root")) / Path('simu/exp_0')
+results_root = Path(paths_params.get("results_root")) / Path('simu/exp_3')
 data_root = Path(paths_params.get("data_root"))
 
 img_size = 88  # full image side's size in pixels
@@ -183,11 +183,11 @@ with torch.no_grad():
                 if device == torch.device("cuda"):
                     torch.cuda.empty_cache()
 
-                meas_op.build_H_dyn(def_field_inv, warping=warping, mode=matrix_order)
+                meas_op.build_dynamic_forward(def_field_inv, warping=warping, mode=matrix_order)
             else:
-                meas_op.build_H_dyn(def_field, warping=warping, mode=matrix_order)
+                meas_op.build_dynamic_forward(def_field, warping=warping, mode=matrix_order)
 
-            H_dyn_diff = meas_op.H_dyn_diff
+            H_dyn_diff = meas_op.H_dyn
 
             ## ADD NOISE (POISSON)    
             for alpha_ind, alpha in enumerate(alpha_list):

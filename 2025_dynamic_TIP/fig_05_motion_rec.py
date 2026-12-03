@@ -44,7 +44,6 @@ M = meas_size ** 2 // und  # number of (pos,neg) measurements
 img_shape = (img_size, img_size)
 meas_shape = (meas_size, meas_size)
 
-data_root = '../data/data_online/' 
 imgs_path = os.path.join(data_root, "stl-10_binary/")
 
 amp_max = (img_shape[0] - meas_shape[0]) // 2

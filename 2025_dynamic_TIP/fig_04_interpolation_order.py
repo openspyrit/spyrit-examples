@@ -51,7 +51,7 @@ mode = 'bilinear'
 
 # Download images from Tomoradio's warehouse if needed
 url_tomoradio = "https://tomoradio-warehouse.creatis.insa-lyon.fr/api/v1"
-data_root = Path('../data/data_online/2025_dynamic')   # local path to data
+data_root = data_root / Path('2025_dynamic')   # local path to data
 imgs_path = data_root / Path("images/")
 id_files = [
     "69248e3204d23f6e964b16b7"  # brain_surface_colorized.png
