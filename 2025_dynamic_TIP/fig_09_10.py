@@ -43,6 +43,24 @@ except Exception as e:
     print(e)
 
 
+# %% Get exp order from Tomoradio warehouse
+n_acq = 64
+url_tomoradio = "https://tomoradio-warehouse.creatis.insa-lyon.fr/api/v1"
+local_folder = Path('stats') 
+id_files = [
+    "6924762104d23f6e964b1441"  # 64x64 Cov_acq.npy
+]
+try:
+    download_girder(url_tomoradio, id_files, local_folder)
+except Exception as e:
+    print("Unable to download from the Tomoradio warehouse")
+    print(e)
+
+Cov_acq = np.load(local_folder / ('Cov_{}x{}'.format(n_acq, n_acq) + '.npy'))
+Ord_acq = Cov2Var(Cov_acq)
+Ord = torch.from_numpy(Ord_acq)
+
+
 # %% DETERMINE HOMOGRAPHY
 n = 64
 n_acq = 64
@@ -54,6 +72,14 @@ save_homography = False
 snapshot = True
 kp_method = "hand"
 read_hand_kp = True
+
+# download the homography computed with hand kp from the Tomoradio warehouse. You can also change the above parameters to recompute it.
+url_tomoradio = "https://tomoradio-warehouse.creatis.insa-lyon.fr/api/v1"
+try:
+    download_girder(url_tomoradio, "692476e904d23f6e964b144c", data_root / homo_folder / kp_method)
+except Exception as e:
+    print("Unable to download from the Tomoradio warehouse")
+    print(e)
 
 homography_finder = ComputeHomography(data_root, data_folder, data_file_prefix, n, n_acq)
 
@@ -124,23 +150,6 @@ elif strategy == 'slice':
 
 else:
     raise ValueError("Invalid strategy. Choose 'bin' or 'slice'.")
-
-
-# %% Get exp order from Tomoradio warehouse
-url_tomoradio = "https://tomoradio-warehouse.creatis.insa-lyon.fr/api/v1"
-local_folder = Path('stats') 
-id_files = [
-    "6924762104d23f6e964b1441"  # 64x64 Cov_acq.npy
-]
-try:
-    download_girder(url_tomoradio, id_files, local_folder)
-except Exception as e:
-    print("Unable to download from the Tomoradio warehouse")
-    print(e)
-
-Cov_acq = np.load(local_folder / ('Cov_{}x{}'.format(n_acq, n_acq) + '.npy'))
-Ord_acq = Cov2Var(Cov_acq)
-Ord = torch.from_numpy(Ord_acq)
 
 
 # %% PREP OP

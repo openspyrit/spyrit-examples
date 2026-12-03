@@ -42,30 +42,8 @@ except Exception as e:
     print(e)
 
 
-# %% DETERMINE HOMOGRAPHY
-n = 64
-n_acq = 64
-data_folder = Path('obj_cat_bicolor_no_motion_source_white_LED_Walsh_im_64x64_ti_4ms_zoom_x1')
-data_file_prefix = 'obj_cat_bicolor_no_motion_source_white_LED_Walsh_im_64x64_ti_4ms_zoom_x1'
-
-read_homography = True
-save_homography = False
-
-snapshot = True  # with new acquisitions
-
-kp_method = "sift"
-read_hand_kp = False
-
-homography_finder = ComputeHomography(data_root, data_folder, data_file_prefix, n, n_acq)
-
-homography_x1 = homography_finder(kp_method, homo_folder=homo_folder, read_homography=read_homography, 
-                               save_homography=save_homography, read_hand_kp=read_hand_kp, snapshot=snapshot,
-                               show_calib=True)
-
-homography_x1 = homography_x1.to(dtype=dtype, device=device)
-
-
 # %% Get exp order from Tomoradio warehouse
+n_acq = 64
 url_tomoradio = "https://tomoradio-warehouse.creatis.insa-lyon.fr/api/v1"
 local_folder = Path('stats') 
 id_files = [
@@ -80,6 +58,27 @@ except Exception as e:
 Cov_acq = np.load(local_folder / ('Cov_{}x{}'.format(n_acq, n_acq) + '.npy'))
 Ord_acq = Cov2Var(Cov_acq)
 Ord = torch.from_numpy(Ord_acq)
+
+
+# %% DETERMINE HOMOGRAPHY
+n = 64
+n_acq = 64
+data_folder = Path('obj_cat_bicolor_no_motion_source_white_LED_Walsh_im_64x64_ti_4ms_zoom_x1')
+data_file_prefix = 'obj_cat_bicolor_no_motion_source_white_LED_Walsh_im_64x64_ti_4ms_zoom_x1'
+
+read_homography = False
+save_homography = False
+snapshot = True
+kp_method = "sift"
+read_hand_kp = False
+
+homography_finder = ComputeHomography(data_root, data_folder, data_file_prefix, n, n_acq)
+
+homography_x1 = homography_finder(kp_method, homo_folder=homo_folder, read_homography=read_homography, 
+                               save_homography=save_homography, read_hand_kp=read_hand_kp, snapshot=snapshot,
+                               show_calib=True)
+
+homography_x1 = homography_x1.to(dtype=dtype, device=device)
 
 
 # %% STATIC ACQUISITION
@@ -429,6 +428,15 @@ if save_fig:
     path_fig.mkdir(parents=True, exist_ok=True)
     plt.savefig(path_fig / f'fig_spec_spectra.pdf', bbox_inches='tight', pad_inches=0.1)
 plt.show()
+
+# %% save the spectrums in npy
+if save_fig:
+    path_fig = results_root / Path('fig_spec_color_cat') / Path('rot_x1')
+    path_fig.mkdir(parents=True, exist_ok=True)
+    np.save(path_fig / f'spec1_stat.npy', spec1_stat)
+    np.save(path_fig / f'spec2_stat.npy', spec2_stat)
+    np.save(path_fig / f'spec1_dyn.npy', spec1_dyn)
+    np.save(path_fig / f'spec2_dyn.npy', spec2_dyn)
 
 
 # %% give errors in the green region
