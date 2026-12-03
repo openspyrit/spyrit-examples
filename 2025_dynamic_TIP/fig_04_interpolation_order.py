@@ -27,7 +27,7 @@ from spyrit.misc.load_data import download_girder, generate_synthetic_tumors
 
 
 #%% LOAD IMAGE DATA
-paths_params = json.load(open("spyrit-examples/2025_dynamic_TIP/paths.json"))
+paths_params = json.load(open("paths.json"))
 
 save_fig = paths_params.get("save_fig")
 results_root = Path(paths_params.get("results_root")) / Path('simu/exp_1')
@@ -152,6 +152,7 @@ def f_inverse(t):
 # %% CALC FINITE DIFFERENCE MATRIX
 Dx, Dy = spytorch.neumann_boundary(img_shape)
 D2 = Dx.T @ Dx + Dy.T @ Dy
+del Dx, Dy
 D2 = D2.to(dtype=dtype)
 
 # %% Get exp order from Tomoradio warehouse

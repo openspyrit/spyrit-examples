@@ -37,7 +37,7 @@ M = meas_size ** 2 // und  # number of (pos,neg) measurements
 img_shape = (img_size, img_size)
 meas_shape = (meas_size, meas_size)
 
-paths_params = json.load(open("spyrit-examples/2025_dynamic_TIP/paths.json"))
+paths_params = json.load(open("paths.json"))
 
 save_fig = paths_params.get("save_fig")
 data_root = Path(paths_params.get("data_root"))
@@ -65,7 +65,7 @@ dataloaders = data_loaders_stl10(
     batch_size=batch_size,
     seed=7,
     shuffle=True,
-    download=False,  # switch to True to download the dataset
+    download=True,  # switch to True to download the dataset
 )
 dataloader = dataloaders['val']
 
@@ -100,7 +100,7 @@ Ord = torch.from_numpy(Ord_acq)
 
 # %% Get a precomputed elastic deformation from Tomoradio warehouse
 url_tomoradio = "https://tomoradio-warehouse.creatis.insa-lyon.fr/api/v1"
-path_deform = Path.cwd() / Path('spyrit-examples/2025_dynamic_TIP/') / Path('deformations_elastic')  # replace with your path
+path_deform = Path('./deformations_elastic')  # replace with your path
 id_files = [
     "693ae1b94c0b0d3d4bc700c3",  # def_field_index_219_comp_10.npz
     "693ae1b04c0b0d3d4bc700b7"   # amplitudes_index_200_250.npy
@@ -190,10 +190,12 @@ with torch.no_grad():
     # %% Compute finite difference matrices in X and in X_{ext}
     Dx, Dy = spytorch.neumann_boundary(img_shape)
     D2_in_Xext = Dx.T @ Dx + Dy.T @ Dy
+    del Dx, Dy
     D2_in_Xext = D2_in_Xext.to(dtype=dtype)
 
     Dx_in_X, Dy_in_X = spytorch.neumann_boundary(meas_shape)
     D2_in_X = Dx_in_X.T @ Dx_in_X + Dy_in_X.T @ Dy_in_X
+    del Dx_in_X, Dy_in_X
     D2_in_X = D2_in_X.type(dtype=dtype)
 
     eta_in_X = 2e-1

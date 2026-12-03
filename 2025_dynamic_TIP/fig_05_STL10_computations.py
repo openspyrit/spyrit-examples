@@ -31,7 +31,7 @@ import spyrit.misc.metrics as score
 
 
 #%% LOAD IMAGE DATA
-paths_params = json.load(open("spyrit-examples/2025_dynamic_TIP/paths.json"))
+paths_params = json.load(open("paths.json"))
 
 save_fig = paths_params.get("save_fig")
 results_root = Path(paths_params.get("results_root")) / Path('simu/exp_3')
@@ -79,10 +79,12 @@ if mode_run:
 #%% Calc finite diff matrix
 Dx, Dy = spytorch.neumann_boundary(img_shape)
 D2_H1 = Dx.T @ Dx + Dy.T @ Dy
+del Dx, Dy
 D2_H1 = D2_H1.to(dtype=dtype)  # keep on cpu for linalg operations
 
 Dx_in_X, Dy_in_X = spytorch.neumann_boundary(meas_shape)
 D2_H1_in_X = Dx_in_X.T @ Dx_in_X + Dy_in_X.T @ Dy_in_X
+del Dx_in_X, Dy_in_X
 D2_H1_in_X = D2_H1_in_X.to(dtype=dtype)
 
 # %% Get exp order from Tomoradio warehouse
