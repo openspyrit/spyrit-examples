@@ -1,11 +1,7 @@
+# %%
 # -*- coding: utf-8 -*-
 """
 Created on Tue May 19 09:02:55 2026
-
-https://spyrit.readthedocs.io/en/3.1.1/gallery/tuto_05_dcnet.html
-
-Note: The tutorial uses the "variance" subsampling, not the square subsampling. 
-It seems to work fine anyway. 
 
 @author: ducros
 """
@@ -22,16 +18,74 @@ import math
 project_root = r"./data/ONE-PIX_raw_acquisition_"
 suffix = '19_01_2026_16-21-39'
 
+# Recent
+#suffix = '23_11_2026_17-14-06'
+suffix = '23_11_2026_17-02-53'
+
 filename = project_root + suffix + '/spectra_' + suffix + '.npy'
 spectra = np.load(filename)
 
 filename = project_root + suffix + '/patterns_order_' + suffix + '.npy'
 pattern_order = np.load(filename)
 
+#%% System matrix A such that m = A f
+# The 2D tern (i,j) Hadamard matrix. Positive and negative parts are
+# Hpos = (1 + h_i h_j^T)/2 and Hneg = (1 - h_i h_j^T)/2, with values in {0,1}.
+# f is the N x N image flattened in row-major order (f.reshape(N, N)).
+from spyrit.core.torch import walsh_matrix_2d
+
+N_img = 32
+H2 = walsh_matrix_2d(N_img) 
+
+A_pos = (H2 + 1)/2
+A_neg = (1 - H2)/2
+A = torch.zeros((len(pattern_order), N_img**2), dtype=torch.float32)
+A[0::2, :] = A_pos
+A[1::2, :] = A_neg
+print("A", A.shape, f"(image {N_img}x{N_img})")
+
+# Sanity check: least-squares reconstruction of one spectral channel
+f_ls = torch.linalg.lstsq(A, torch.from_numpy(spectra[:, 600]))[0]
+f_ls = f_ls.reshape(N_img, N_img)
+plt.figure()
+plt.imshow(f_ls, cmap='gray')
+plt.title("lstsq(A, m), channel 600")
+plt.colorbar()
+
+# Sanity check: 
+f_ls = torch.linalg.lstsq(A_pos, torch.from_numpy(spectra[::2, 600]))[0]
+f_ls = f_ls.reshape(N_img, N_img)
+f_ls[0,0] = 0
+plt.figure()
+plt.imshow(f_ls, cmap='gray')
+plt.title("lstsq(A+, m+), channel 600")
+plt.colorbar()
+
+f_ls = torch.linalg.lstsq(A_neg, torch.from_numpy(spectra[1::2, 600]))[0]
+f_ls = f_ls.reshape(N_img, N_img)
+f_ls[0,0] = 0
+plt.figure()
+plt.imshow(f_ls, cmap='gray')
+plt.title("lstsq(A-, m-), channel 600")
+plt.colorbar()
+
+f_ls = torch.linalg.lstsq(H2, torch.from_numpy(spectra[::2, 600] - spectra[1::2, 600]))[0]
+f_ls = f_ls.reshape(N_img, N_img)
+f_ls[0,0] = 0
+plt.figure()
+plt.imshow(f_ls, cmap='gray')
+plt.title("lstsq(A+-A-, m+-m-), channel 600")
+plt.colorbar()
+
 #%% Download UNet denoiser from tomoradio warehouse 
 # https://tomoradio-warehouse.creatis.insa-lyon.fr/#item/67221558f03a54733161e95f
 # This is the same network as is SPyRiT's tutorial 5
 # https://spyrit.readthedocs.io/en/3.1.1/gallery/tuto_05_dcnet.html
+#
+# Note: We used a denoiser trainned to remove artefacts from an image that was 
+# reconstructed from only 1024 64x64 Hadamard measurements. Patterns with the 
+# largest energies computed on STL10 are retained. These patterns 
+# are not those we used for acquisition. 
 
 model_root = r"./model/"
 cnn_model_path = model_root + 'tuto5_dc-net_unet_stl10_N0_100_N_64_M_1024_epo_30_lr_0.001_sss_10_sdr_0.5_bs_512_reg_1e-07_light.pth'
@@ -56,7 +110,7 @@ from spyrit.core.train import load_net
 load_net(cnn_model_path, denoiser, device, strict=False)
         
 #%% Measurement, preprocessing, and reconstruction operators
-# We consirer the problem of reconstructing a 64x64 image from only 1024 
+# We consider the problem of reconstructing a 64x64 image from only 1024 
 # measurements. The measurements corresponds to "low frequency" Hadamard 
 # patters obtained by "square" subsampling in the Hadamard domain.
 from spyrit.core.meas import HadamSplit2d
@@ -64,6 +118,7 @@ from spyrit.core.meas import HadamSplit2d
 # Measurement operator
 Ord_rec = torch.ones((64, 64), dtype=torch.float32)
 
+# square low-frequency subsampling
 n_sub = math.ceil(32)
 Ord_rec[:, n_sub:] = 0
 Ord_rec[n_sub:, :] = 0
@@ -86,7 +141,7 @@ from spyrit.core.recon import PinvNet, DCNet
 
 # Load covariance matrix (measurement domain) from tomoradio warehouse
 # https://tomoradio-warehouse.creatis.insa-lyon.fr/#item/672207cbf03a54733161e95c
-# Division by 4 as covaraince was computed using images with values in the range 
+# Division by 4 as covariance was computed using images with values in the range 
 # (-1, 1), whereas we consider images with values in the range (0, 1) here.  
 
 cov_path = model_root + '/tuto5_Cov_64x64.pt' 
@@ -154,10 +209,9 @@ for i, ind in enumerate(ind_list):
     axs[1,i].set_title(f"DC {ind}")
     plt.colorbar(im, ax=axs[1,i])
     
-    
     # Show the reconstructed cube layer
     im = axs[2,i].imshow(rec[:, :, ind].cpu(), cmap='gray')
     axs[2,i].set_title(f"DC+Unet {ind}")
     plt.colorbar(im, ax=axs[2,i])
 
-
+# %%
